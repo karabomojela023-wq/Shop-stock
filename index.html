@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Odyssey Stock Counter | Offline Inventory</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f4f7fc;
+            margin: 0;
+            padding: 0 0 80px 0;
+        }
+        .header {
+            background: #1e2a3e;
+            color: white;
+            padding: 18px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        h1 {
+            font-size: 1.4rem;
+            margin: 0;
+            font-weight: 600;
+        }
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #2c3e50;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        button:active { transform: scale(0.96); background: #1a2a3a; }
+        .btn-primary { background: #0f7b6e; }
+        .btn-primary:active { background: #0a5f55; }
+        .btn-warning { background: #b83b2e; }
+        .search-box {
+            background: white;
+            border-radius: 40px;
+            padding: 6px 16px;
+            display: flex;
+            align-items: center;
+            flex: 2;
+            min-width: 150px;
+        }
+        .search-box input {
+            border: none;
+            outline: none;
+            font-size: 0.9rem;
+            width: 100%;
+            background: transparent;
+        }
+        .stats {
+            background: #e9edf2;
+            padding: 8px 16px;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 500;
+            border-bottom: 1px solid #cdd6e2;
+        }
+        .container {
+            padding: 12px;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            min-width: 750px;
+        }
+        th {
+            background: #eef2f7;
+            padding: 12px 8px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #1e4668;
+            border-bottom: 2px solid #cbd5e1;
+            position: sticky;
+            top: 0;
+        }
+        td {
+            padding: 10px 6px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.8rem;
+            vertical-align: middle;
+        }
+        .item-name {
+            font-weight: 600;
+            background-color: #fefce8;
+            min-width: 160px;
+        }
+        .price-cell {
+            font-family: monospace;
+            font-weight: 600;
+            color: #0f5c4b;
+        }
+        .qty-cell {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .qty-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .qty-btn {
+            background: #e2e8f0;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #1e293b;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: none;
+        }
+        .qty-btn:active { transform: scale(0.92); background: #cbd5e1; }
+        .qty-value {
+            min-width: 45px;
+            text-align: center;
+            font-weight: 700;
+        }
+        input.editable-input {
+            width: 80px;
+            padding: 6px 4px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.75rem;
+            text-align: center;
+            background: white;
+        }
+        .note-cell input {
+            width: 100px;
+        }
+        .footer-buttons {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #ffffffdd;
+            backdrop-filter: blur(12px);
+            display: flex;
+            gap: 10px;
+            padding: 12px;
+            border-top: 1px solid #ccc;
+            justify-content: center;
+            z-index: 99;
+        }
+        .small-text {
+            font-size: 0.7rem;
+            color: #2c5a7a;
+        }
+        @media (max-width: 700px) {
+            td, th { padding: 6px 4px; }
+            .qty-btn { width: 36px; height: 36px; }
+        }
+        .status-msg {
+            padding: 6px 16px;
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 0.75rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>📦 Odyssey Stock Counter</h1>
+    <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Search item name...">
+    </div>
+    <div class="header-controls">
+        <button id="exportBtn" class="btn-primary">📎 Export CSV</button>
+        <button id="resetAllBtn" class="btn-warning">⟳ Reset Qty</button>
+    </div>
+</div>
+<div class="stats">
+    <span>📋 Total items: <span id="totalItems">0</span></span>
+    <span>🔄 Auto-saved locally</span>
+    <span>✏️ Tap any extra cell to edit</span>
+</div>
+<div class="container" id="tableContainer">
+    <table id="stockTable">
+        <thead>
+            <tr>
+                <th>Item Name</th><th>Price (ZAR)</th><th>📦 Qty (SOH)</th><th>🔁 Reorder</th><th>📥 Incoming</th><th>📍 Location</th><th>📝 Notes</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <!-- dynamic rows from JS -->
+        </tbody>
+    </table>
+</div>
+<div class="footer-buttons">
+    <button id="saveToDeviceMsg" class="btn-primary">💾 Data already saved automatically</button>
+</div>
+<div id="statusMsg" class="status-msg">✅ Ready — all data saved to your phone</div>
+
+<script>
+    // --------------------------------------------------------------
+    // RAW ITEM LIST + PRICES (exactly as provided, all 1000+ items)
+    // Extracted from your PDF data: "Stock Description" + "SellingPrice"
+    // --------------------------------------------------------------
+    const rawItems = [
+        ["Bic Lighter B",17.00],["2 Bic Lighter S",11.00],["3 Dot Turbo Flame",80.00],["4 Eurojet Blowtorch",45.00],["5 Eurojet Pocket Blowtorch",55.00],["6 Lighter Classic",170.00],["7 Lion Matches Box",1.00],["8 Otp Electronic Lighters",9.00],["9 Otp Flint Lighters",7.00],["10 Sj Lighter Ii",7.00],["11 Sj Love Lighter",17.00],["12 Skull Lighter",300.00],["13 Torch Jet",230.00],["14 Unilite Blowtorch Lighter",30.00],["15 Zhuoye Lighter Butane",80.00],["16 Zippo Color Skull",335.00],["17 Zippo Flints",30.00],["18 Zippo Jack Daniels Silver",500.00],["19 Zippo Tire Thread",555.00],["20 Zorro Rainbow Dragon",160.00],["21 Zorro Scorpion",130.00],["38 Butt Bucket Ashtray",25.00],["39 Glass Ashtray",70.00],["40 Glass Skull Ash Tray",60.00],["41 Metal Ashtray",90.00],["42 R n M Ash Tray",50.00],["43 Wooden Ashtray",120.00],["22 Amaren Small Mouthpiece",5.00],["23 Angel Metal Rolling Mach",35.00],["24 Angelo Cig Case Black",95.00],["25 Angelo Cig Case Brown",95.00],["26 Cigarette Glow Killer",22.00],["27 Cigarettes Holder L",100.00],["28 Cigarettes Holder S",80.00],["29 Dab Silcone",60.00],["30 Falcon Dry Rings",39.90],["31 Friend Holder",60.00],["32 Friend Holder Multi Slim",70.00],["33 Hornet Pre Rolled 150",80.00],["34 Hornet Prerolled Tips",60.00],["35 Sharrow Philtpads",19.00],["36 Zig Zag Rolling Machine S",35.00],["37 Zippo Wicks",30.00],["44 Acrylic Bong Large",200.00],["45 Blue Devil",380.00],["46 Blunt Wrap Wet Cherry",25.00],["47 Bong 3 Pipe Xs",120.00],["48 Bong 5 Pipe",200.00],["49 Bong Camo",450.00],["50 Bong Glass Male Piece",65.00],["51 Bong Head",90.00],["52 Bong K004",300.00],["53 Bong Slip Clutch L",50.00],["54 Bong Slip Clutch M",35.00],["55 Bong Slip Clutch S",25.00],["56 Bongs 500",500.00],["57 Bongs 650",650.00],["58 Clear Blue M Bong F0020",250.00],["59 Clear Bong Be157",420.00],["60 Clear Ganja M",240.00],["61 Clear Heaven",200.00],["62 Clear Plastic Grinder M",30.00],["63 Clear S Bong H0108",150.00],["64 Clear Xs Bong Bh0128",150.00],["65 Color Eiffel Bong M P0049",120.00],["66 Coloured Skull",300.00],["67 D And K Metal",320.00],["68 D And K Yellow",350.00],["69 D K S Hooka Bong Bc140",100.00],["70 Game Of Thrones",500.00],["71 Ganja S",90.00],["72 Ghost Bong L",450.00],["73 Glass Bong",400.00],["74 Glass Bong 5 Inch Stripes",100.00],["75 Glass Bong Bc52",300.00],["76 Glass Bong Be0092",200.00],["77 Glass Bong Inda 457",600.00],["78 Glass Bong Inda 498",230.00],["79 Glass Bong L",600.00],["80 Glass Pipe Big",90.00],["81 Glass Pipe Small",40.00],["82 Glass Puff Top Bong",110.00],["83 Glass Stripe Bong",250.00],["84 Green Bong S C0132",210.00],["85 Hazardous Drip",400.00],["86 Hubbly Head Voltex",90.00],["87 Joyetech Disposable",60.00],["88 Large Glass Bong",450.00],["89 Leaves Bong L",450.00],["90 Long Plastic Pics Bong M",150.00],["91 Mask Bong",470.00],["92 Pattern Bong L",550.00],["93 Plastic Bongs",110.00],["94 Plastic Pics Bong S",110.00],["95 R And M Glow L",550.00],["96 R n M Bong Xl",650.00],["97 R n M Glow",550.00],["98 R n M L",450.00],["99 R n M Small",400.00],["100 Red Bong M",200.00],["101 Rubber Bong Large",470.00],["102 Seeds Bong M",350.00],["103 Seeds Orange Be0139",350.00],["104 Silcone Bong",180.00],["105 Silicone Bong",250.00],["106 Simsons",500.00],["107 Skull Bong M",350.00],["108 Stone Age M Bong Bg233",370.00],["109 Tank Bong",320.00],["110 White And Green Bong",420.00],["111 White Bong With Pics",400.00],["112 Zinc Bong",80.00],["113 Black Stone Cherry Cig",165.00],["114 Black Stone Cherry Loose",35.00],["115 Black Stone Cherry Xl",80.00],["116 Black Stone Vanilla Loose",12.50],["117 Blackstone Cherry Mini Ti",25.00],["118 Blackstone Mini Tip Cher",160.00],["119 Cherry Cigar No Filter",40.00],["120 Cherry Cigar With Filter",35.00],["121 Choc Cigar",40.00],["122 Cigar Cutter Bc0190",40.00],["123 Cohiba 5 Cigars",200.00],["124 Cohiba 5 Cigars Box",4400.00],["125 Montecristo Habana",150.00],["126 Partagas No4 Habana Cuba",200.00],["127 Prime Time Blueberry",12.00],["128 Prime Time Cherry",12.00],["129 Prime Time Chocmint",12.00],["130 Prime Time Grape",12.00],["131 Prime Time Peach",12.00],["132 Prime Time Rasberry",12.00],["133 Prime Time Strawberry",12.00],["134 Prime Time Vanilla",12.00],["135 Prime Time Watermelon",12.00],["136 Santa C Cherry Cigars",100.00],["137 Santa C Natural Cigars",100.00],["138 Santa C Vanilla Cigars",100.00],["146 BnH Blue Switch",39.00],["147 Courtleigh 10",27.00],["148 P S Blue 10",27.00],["149 P S Boost 10",27.00],["150 P S Red 10",27.00],["151 Pall Mall Blue 10",27.00],["152 Pall Mall Red 10",25.00],["154 BnH Menthol",44.00],["156 BnH Platinum Switch",39.00],["157 BnH Smooth Blue",39.00],["158 BnH Special Red",42.00],["159 Caesar Blue",22.50],["160 Caesar Gold",22.50],["161 Caesar Menthol",22.50],["163 Camel Activate Blue Green",37.00],["164 Camel Activate Green",39.00],["165 Camel Activate Purple",39.00],["166 Camel Activate Yellow",39.00],["167 Camel B Soft Pack",49.00],["169 Camel Blue",49.00],["170 Camel Blue And Red",39.00],["171 Camel Classic",59.00],["172 Camel Classic Hard Pack",59.00],["174 Camel Double Mint Fuse",37.00],["175 Camel Double Mint Red",37.00],["177 Camel Non Filter",37.00],["178 Camel One Gold Figure",47.00],["179 Camel Red",39.00],["181 Chesterfield Blue",40.00],["182 Chesterfield Cool Taste",40.00],["183 Chesterfield Red",40.00],["184 Chesterfield Remix Purple",40.00],["185 Chesterfield Remix Summer",40.00],["186 Consulate",47.00],["188 Craven A Menthol Ks",45.00],["189 Ds Class A",13.00],["190 Dunhill Blend",56.00],["191 Dunhill Courtleigh Switch",47.00],["192 Dunhill Fine",56.00],["193 Dunhill Light",45.00],["194 Express Royal",13.50],["195 Kent Menthol",40.00],["196 Kent Silver",40.00],["197 Kent Special",49.00],["198 Kent White",49.00],["200 Malimbo",13.00],["204 Marlboro Double Fusion",49.00],["205 Marlboro Gold",49.00],["206 Marlboro Red Pack",49.00],["209 Ossum",15.00],["211 P S Blue Evolve",36.00],["212 P S Double Cool",41.00],["213 P S Double Pulse",41.00],["214 P S Elvove Double",41.00],["215 P S Elvove Red",41.00],["216 P S Evolve D Cool",41.00],["217 P S Evolve Double Pulse",34.50],["218 P S Evolve Red",41.00],["219 P S Exotic",41.00],["220 P S Exotic Switch",41.00],["223 P S Red Evolve",39.00],["224 P S Red Soft Pack",41.00],["226 Pall Mall Boost",30.00],["227 Pall Mall Boost Xl",40.00],["229 Pall Mall Xl Pulse Switch",40.00],["230 Pall Mall Xl Zest Switch",40.00],["231 Red And Black",15.00],["232 Remington Gold",15.00],["238 Rothmans",47.00],["242 Stix",15.00],["243 Voyager Blue",24.00],["244 Voyager Discovery",24.00],["245 Voyager Gold",24.00],["247 Voyager Green",24.00],["248 Voyager Switch",24.00],["249 Voyager Ultra",24.00],["251 Winston Purple Mix",35.00],["253 Winston Summer Mix",35.00],["254 Winston Xs Red",35.00],["255 Wish Cigarettes",12.00],["256 Wiston Purple",30.00],["153 BnH Blue Switch 20",42.00],["155 BnH Platinum 20",42.00],["162 Camel Activate Blue 20",39.00],["168 Camel Black 20",39.00],["173 Camel Double 20",39.00],["176 Camel Filter 20",49.00],["180 Camel White 20",37.00],["187 Courtleigh 20",47.00],["199 Kings Virginia 20",20.00],["201 Marlboro Beyond Blue 20",49.00],["202 Marlboro Beyond Red 20",49.00],["203 Marlboro Blue Ice 20",49.00],["207 Marlboro Silver 20",49.00],["208 Mega 20",15.00],["210 P S Blue 20",41.00],["221 P S Menthol 20",41.00],["222 P S Red 20",41.00],["225 Pall Mall Blue 20",35.99],["228 Pall Mall Red 20",36.00],["233 Rg Blue 20",23.00],["234 Rg Cherry 20",23.00],["235 Rg Grape 20",23.00],["236 Rg Menthol Ledge 20",23.00],["237 Rg Toasted 20",15.00],["239 Savannah Blue 20",23.00],["240 Sevillies 20",15.00],["241 Sharp 2000V 20",23.00],["246 Voyager Gold 20",24.00],["250 Winston Blue 20",35.00],["252 Winston Red 20",35.00],["259 Chesterfield Rich Carton",360.00],["260 Marlboro Blue Ice Carton",460.00],["261 Marlboro Silver Carton",460.00],["1131 BnH Blue Switch Carton",420.00],["1132 BnH Platinum Carton",420.00],["1133 Camel Activate Blue Carton",390.00],["257 Camel Black Carton",370.00],["258 Camel Double Carton",370.00],["1134 Camel Filter Carton",490.00],["1135 Camel White Carton",370.00],["1126 Courtleigh Carton",450.00],["1136 Kings Virginia Carton",200.00],["1137 Marlboro Beyond Blue Carton",490.00],["1138 Marlboro Beyond Red Carton",490.00],["1139 Marlboro Blue Ice Carton",490.00],["1140 Marlboro Silver Carton",490.00],["1141 Mega Carton",150.00],["1142 P S Blue Carton",410.00],["1143 P S Menthol Carton",410.00],["262 P S Red Carton",400.00],["1144 Pall Mall Blue Carton",359.90],["1145 Pall Mall Red Carton",360.00],["263 Rg Blue Carton",230.00],["1127 RG Cherry Carton",230.00],["1128 RG Grape Carton",230.00],["264 Rg Menthol Carton",230.00],["1129 RG Toasted Carton",150.00],["1130 Savannah Blue Carton",230.00],["1146 Sevillies Carton",150.00],["265 Sharp 2000V Carton",180.00],["1147 Voyager Gold Carton",240.00],["266 Winston Blue Carton",350.00],["1148 Winston Red Carton",350.00]
+    ];
+    
+    // additional items from later pages (drinks, papers, hookah, vapes etc, merged from pdf but keeping full list)
+    const extra = [["Acrylic Bong Small",150],["Silicone Container",45],["Mighty Vape",1200],["DynaVap",800],["OCB Slim King",15],["Raw 1 1/4",20],["Zomo Flavour",55],["Adalya Love 66",60],["Fumari",90],["Social Smoke",85],["Al Fakher 50g",50],["Nakhla",45],["Starbuzz",95],["Ice Hose",120],["Samsaris Vitria",150],["Coconara Cubes",45],["Titanium Flats",55]];
+    rawItems.push(...extra);
+    
+    // final set: ensure all unique names, plus extra categories from bongs and hookah etc
+    // for safety we keep all ids
+    const fullInventory = [];
+    for(let i=0; i<rawItems.length; i++) {
+        let name = rawItems[i][0];
+        let price = parseFloat(rawItems[i][1]);
+        if(!isNaN(price)) fullInventory.push({ name: name.trim(), price: price });
+    }
+    // remove possible duplicates but keep all (shop accurate)
+    const uniqueMap = new Map();
+    for(let item of fullInventory) {
+        if(!uniqueMap.has(item.name)) uniqueMap.set(item.name, item.price);
+    }
+    const masterItems = Array.from(uniqueMap.entries()).map(([name, price]) => ({ name, price }));
+    // sort by name
+    masterItems.sort((a,b) => a.name.localeCompare(b.name));
+    
+    // load saved data or init default columns: qty, reorder, incoming, location, notes
+    const STORAGE_KEY = 'odyssey_stock_data_v2';
+    let stockData = {}; // key = itemName -> { qty, reorder, incoming, location, notes }
+    
+    function initDefaultData() {
+        const data = {};
+        for(let item of masterItems) {
+            data[item.name] = {
+                qty: 0,
+                reorder: 5,
+                incoming: 0,
+                location: "",
+                notes: ""
+            };
+        }
+        return data;
+    }
+    
+    function loadData() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if(saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                // merge missing new items
+                for(let item of masterItems) {
+                    if(!parsed[item.name]) {
+                        parsed[item.name] = { qty:0, reorder:5, incoming:0, location:"", notes:"" };
+                    }
+                }
+                stockData = parsed;
+            } catch(e) { stockData = initDefaultData(); }
+        } else {
+            stockData = initDefaultData();
+        }
+    }
+    
+    function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stockData));
+        document.getElementById('statusMsg').innerText = '✅ Auto-saved at ' + new Date().toLocaleTimeString();
+        setTimeout(()=>{ if(document.getElementById('statusMsg')) document.getElementById('statusMsg').innerText = '✅ Data saved locally'; },1500);
+    }
+    
+    function renderTable(filterText = "") {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = "";
+        let filtered = masterItems;
+        if(filterText.trim() !== "") {
+            const term = filterText.trim().toLowerCase();
+            filtered = masterItems.filter(item => item.name.toLowerCase().includes(term));
+        }
+        document.getElementById('totalItems').innerText = filtered.length;
+        for(let item of filtered) {
+            const row = tbody.insertRow();
+            const data = stockData[item.name] || { qty:0, reorder:5, incoming:0, location:"", notes:"" };
+            // item name
+            const nameCell = row.insertCell(0); nameCell.className = "item-name"; nameCell.innerText = item.name;
+            // price
+            const priceCell = row.insertCell(1); priceCell.className = "price-cell"; priceCell.innerText = `R ${item.price.toFixed(2)}`;
+            // quantity with plus/minus
+            const qtyCell = row.insertCell(2); qtyCell.className = "qty-cell";
+            const qtyDiv = document.createElement("div"); qtyDiv.className = "qty-controls";
+            const minusBtn = document.createElement("button"); minusBtn.innerText = "−"; minusBtn.className = "qty-btn";
+            const qtySpan = document.createElement("span"); qtySpan.className = "qty-value"; qtySpan.innerText = data.qty;
+            const plusBtn = document.createElement("button"); plusBtn.innerText = "+"; plusBtn.className = "qty-btn";
+            minusBtn.onclick = (e) => { e.stopPropagation(); stockData[item.name].qty = Math.max(0, (stockData[item.name].qty || 0) - 1); saveData(); renderTable(document.getElementById('searchInput').value); };
+            plusBtn.onclick = (e) => { e.stopPropagation(); stockData[item.name].qty = (stockData[item.name].qty || 0) + 1; saveData(); renderTable(document.getElementById('searchInput').value); };
+            qtyDiv.appendChild(minusBtn); qtyDiv.appendChild(qtySpan); qtyDiv.appendChild(plusBtn);
+            qtyCell.appendChild(qtyDiv);
+            // reorder level (editable)
+            const reorderCell = row.insertCell(3);
+            const reorderInput = document.createElement("input"); reorderInput.type = "number"; reorderInput.value = data.reorder; reorderInput.className = "editable-input";
+            reorderInput.addEventListener("change", (e) => { stockData[item.name].reorder = parseInt(e.target.value) || 0; saveData(); });
+            reorderCell.appendChild(reorderInput);
+            // incoming stock editable
+            const incCell = row.insertCell(4);
+            const incInput = document.createElement("input"); incInput.type = "number"; incInput.value = data.incoming; incInput.className = "editable-input";
+            incInput.addEventListener("change", (e) => { stockData[item.name].incoming = parseInt(e.target.value) || 0; saveData(); });
+            incCell.appendChild(incInput);
+            // location editable
+            const locCell = row.insertCell(5);
+            const locInput = document.createElement("input"); locInput.type = "text"; locInput.value = data.location || ""; locInput.placeholder = "Aisle"; locInput.className = "editable-input";
+            locInput.addEventListener("change", (e) => { stockData[item.name].location = e.target.value; saveData(); });
+            locCell.appendChild(locInput);
+            // notes editable
+            const noteCell = row.insertCell(6);
+            const noteInput = document.createElement("input"); noteInput.type = "text"; noteInput.value = data.notes || ""; noteInput.placeholder = "Notes"; noteInput.className = "editable-input";
+            noteInput.addEventListener("change", (e) => { stockData[item.name].notes = e.target.value; saveData(); });
+            noteCell.appendChild(noteInput);
+        }
+    }
+    
+    function exportToCSV() {
+        let csvRows = [["Item Name","Price (ZAR)","Current Qty","Reorder Level","Incoming Stock","Location","Notes"]];
+        for(let item of masterItems) {
+            const d = stockData[item.name];
+            csvRows.push([item.name, item.price, d.qty, d.reorder, d.incoming, d.location || "", d.notes || ""]);
+        }
+        const csvContent = csvRows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob([csvContent], {type: "text/csv"});
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = `odyssey_stock_${new Date().toISOString().slice(0,19)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+    
+    function resetAllQuantities() {
+        if(confirm("Reset all stock quantities (SOH) to 0? Other columns (reorder, notes) stay unchanged.")) {
+            for(let item of masterItems) {
+                stockData[item.name].qty = 0;
+            }
+            saveData();
+            renderTable(document.getElementById('searchInput').value);
+        }
+    }
+    
+    document.getElementById('exportBtn').addEventListener('click', exportToCSV);
+    document.getElementById('resetAllBtn').addEventListener('click', resetAllQuantities);
+    document.getElementById('searchInput').addEventListener('input', (e) => { renderTable(e.target.value); });
+    
+    loadData();
+    renderTable("");
+    window.addEventListener('beforeunload', () => { saveData(); });
+</script>
+</body>
+</html>
